@@ -74,6 +74,7 @@ class MainWindow(QMainWindow):
         self.open_btn = QPushButton("Buka gambar baju…")
         self.shot_btn = QPushButton("📷 Screenshot")
         self.anchor_btn = QPushButton("📍 Edit Anchor")
+        self.hd_btn = QPushButton("✨ HD Snapshot")
         self.url_edit = QLineEdit()
         self.url_edit.setPlaceholderText("URL gambar baju, lalu Enter")
         self.url_edit.setMinimumWidth(260)
@@ -88,6 +89,7 @@ class MainWindow(QMainWindow):
         bar.addWidget(self.url_edit)
         bar.addWidget(self.shot_btn)
         bar.addWidget(self.anchor_btn)
+        bar.addWidget(self.hd_btn)
         self.wardrobe = Wardrobe(paths.wardrobe_dir())
         self.panel = WardrobePanel(self.wardrobe)
         left = QVBoxLayout()
@@ -124,6 +126,14 @@ class MainWindow(QMainWindow):
         self.skeleton_box.toggled.connect(lambda on: self.settings.set("skeleton", on))
         self.shot_btn.clicked.connect(self.screenshot)
         self.anchor_btn.clicked.connect(self.edit_anchors)
+        from app.hd.service import HDService
+        self.hd = HDService(parent=self)
+        self.hd.progress.connect(lambda i, n: self.status.setText(f"HD snapshot: langkah {i}/{n}"))
+        self.hd.finished.connect(self._hd_done)
+        self.hd.failed.connect(self._hd_failed)
+        self.hd_btn.clicked.connect(self.hd_snapshot)
+        self.last_raw = None
+        self.last_hd = None
         QShortcut(QKeySequence(Qt.Key.Key_Space), self, activated=self.screenshot)
         self.last_composed = None
         self._lms = None
@@ -131,6 +141,7 @@ class MainWindow(QMainWindow):
         menu.addAction("Lokasi data…", self.choose_data_dir)
         menu.addAction("Buka folder data", lambda: self._open_folder(paths.data_dir()))
         menu.addAction("Buka folder screenshot", lambda: self._open_folder(paths.screenshots_dir()))
+        menu.addAction("Galeri HD", lambda: self._open_folder(paths.hd_dir()))
         QShortcut(QKeySequence("M"), self, activated=self.mirror_box.toggle)
 
         self.service = GarmentService(parent=self)
@@ -237,6 +248,38 @@ class MainWindow(QMainWindow):
         self.status.setText("Anchor disimpan")
         return True
 
+    # --- HD snapshot ------------------------------------------------------------------------------
+    def hd_snapshot(self) -> bool:
+        from app.hd.service import SnapshotJob
+        from app.core.mapping import torso_visible
+
+        if self.renderer.garment is None:
+            self.status.setText("Pilih baju dulu")
+            return False
+        if self.last_raw is None or not torso_visible(self._lms) or self._last_seg is None:
+            self.status.setText("HD snapshot butuh badan terlihat (bahu sampai pinggang)")
+            return False
+        job = SnapshotJob(self.last_raw.copy(), self.renderer.garment.image, self._lms.copy(),
+                          self._last_seg.copy())
+        if not self.hd.submit(job):
+            self.status.setText("HD snapshot masih berjalan…")
+            return False
+        self.hd_btn.setEnabled(False)
+        self.status.setText("HD snapshot: memuat model (pertama kali bisa lama)…")
+        return True
+
+    def _hd_done(self, res) -> None:
+        self.hd_btn.setEnabled(True)
+        self.last_hd = res
+        self.status.setText(f"HD selesai {res.seconds:.1f} s, VRAM {res.peak_vram_gb:.1f} GB: {res.path.name}")
+        if not getattr(self, "_headless", False):
+            from app.ui.hd_dialog import HDDialog
+            HDDialog(res.image, res.path, self).show()
+
+    def _hd_failed(self, msg: str) -> None:
+        self.hd_btn.setEnabled(True)
+        self.status.setText(f"HD gagal: {msg}")
+
     def delete_garment(self, item_id: str) -> None:
         ids = self.panel.ids()
         nxt = ""
@@ -335,11 +378,14 @@ class MainWindow(QMainWindow):
     def compose(self, frame, tracking):
         """Mirrored frame + garment. Debug skeleton is drawn separately in render()."""
         img = cv2.flip(frame.image, 1) if self.mirror_box.isChecked() else frame.image.copy()
+        self.last_raw = img.copy()          # person without overlay, for HD snapshot
+        self._last_seg = None
         lms = None
         if tracking is not None and tracking.extra.get("mirrored") == self.mirror_box.isChecked():
             lms = tracking.landmarks
         seg = self.segmenter.latest.get()
         mask = seg.mask if seg is not None and seg.mirrored == self.mirror_box.isChecked() else None
+        self._last_seg = mask
         self.renderer.render(img, lms, tracking.timestamp if tracking else frame.timestamp, mask)
         self._lms = lms
         return img
@@ -385,6 +431,7 @@ class MainWindow(QMainWindow):
             return
         self.timer.stop()
         self.service.pool.waitForDone(3000)
+        self.hd.pool.waitForDone(1000)
         self.segmenter.stop()
         self.inference.stop()
         self.capture.stop()

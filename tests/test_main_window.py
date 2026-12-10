@@ -293,3 +293,42 @@ def test_edit_anchors_saves_to_wardrobe():
         assert win.renderer.garment.anchors == after
     finally:
         win.close()
+
+
+@pytest.mark.skipif(not SAMPLE.is_file(), reason="sample image not downloaded")
+def test_hd_snapshot_flow_with_fake_model():
+    """UI wiring of T2.3/T2.4 without the 4 GB model: the fake returns the input tinted."""
+    from PySide6.QtCore import QMimeData, QUrl
+    from PySide6.QtWidgets import QApplication
+
+    from app.hd.catvton import HDResult
+    from app.hd.service import gallery
+
+    class FakeModel:
+        def __call__(self, frame, garment, mask, steps=30, progress=None):
+            assert mask.shape == frame.shape[:2] and mask.max() == 255
+            for i in range(steps):
+                progress(i + 1, steps)
+            out = frame.copy()
+            out[mask > 0] = (0, 0, 255)
+            return HDResult(out, 0.1, 0.0)
+
+    app = QApplication.instance() or QApplication([])
+    win = _window(app)
+    win._headless = True
+    win.hd._model = FakeModel()
+    try:
+        md = QMimeData()
+        md.setUrls([QUrl.fromLocalFile(str(paths.app_root() / "tests" / "fixtures" / "flatlay" / "tshirt.png"))])
+        n = win.panel.list.count()
+        win.view.dropped.emit(md)
+        assert _wait(app, lambda: win.panel.list.count() == n + 1)
+        assert _wait(app, lambda: win._lms is not None and win._last_seg is not None, 15)
+        before = len(gallery())
+        assert win.hd_snapshot()
+        assert _wait(app, lambda: win.last_hd is not None, 15), win.status.text()
+        assert "HD selesai" in win.status.text()
+        assert len(gallery()) == before + 1 and win.last_hd.path.is_file()
+        assert win.hd_btn.isEnabled()
+    finally:
+        win.close()

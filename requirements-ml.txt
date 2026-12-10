@@ -1,0 +1,12 @@
+# ML extras on top of requirements-gpu.txt (install torch first).
+transformers>=4.45
+timm
+kornia
+einops
+diffusers>=0.30
+accelerate
+safetensors
+huggingface_hub
+# CPU fallback for garment cutout when no CUDA GPU is present
+rembg
+onnxruntime
