@@ -1,0 +1,15 @@
+{
+  "note": "Real product photos for T1.5.7 (Wikimedia Commons). Downloaded by scripts/fetch_real_fixtures.py into data/real_fixtures/; not committed.",
+  "items": [
+    {"name": "flat_white_tee_carpet", "kind": "flatlay", "license": "Public domain", "file": "T-shirt2.jpg"},
+    {"name": "flat_puzzle_blue", "kind": "flatlay", "license": "CC BY 4.0", "file": "Wikipedia_25_merchandise_-_T-shirt_(Puzzle_Jersey_A,_blue,_front).png"},
+    {"name": "flat_puzzle_black", "kind": "flatlay", "license": "CC BY 4.0", "file": "Wikipedia_25_merchandise_-_T-shirt_(Puzzle_Jersey_B,_black,_front).png"},
+    {"name": "flat_blue_tee_floor", "kind": "flatlay", "license": "CC BY-SA 4.0", "file": "Wikimedia_Bangladesh_T-shirt_(front).jpg"},
+    {"name": "flat_white_tee_mockup", "kind": "flatlay", "license": "CC BY-SA 4.0", "file": "Rabimas_Proofreading_Contest_1427_Men's_T-shirt_-_front_side.png"},
+    {"name": "worn_man_longsleeve", "kind": "worn", "license": "CC BY 2.0", "file": "Men's_long-sleeve_T-shirt.jpg"},
+    {"name": "worn_man_green", "kind": "worn", "license": "CC BY-SA 2.0", "file": "Man_wearing_a_green_T-shirt_and_cargo_shorts.jpg"},
+    {"name": "worn_woman_vneck", "kind": "worn", "license": "CC BY 2.0", "file": "Woman_in_a_V-Neck_T-Shirt.jpg"},
+    {"name": "worn_woman_red", "kind": "worn", "license": "CC0", "file": "Woman_in_red_t-shirt_smiling_and_looking_down.jpg"},
+    {"name": "worn_woman_polo", "kind": "worn", "license": "CC0", "file": "WP_polo_shirt_FRONT_Merchandise_shots-24_cropped.jpg"}
+  ]
+}

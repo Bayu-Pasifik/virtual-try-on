@@ -55,7 +55,7 @@ Estimasi: S = ≤ 2 jam, M = ½–1 hari, L = 1–2 hari.
 - [x] **T1.5.4** Transform sleeve mengikuti bahu→siku + feather sambungan — L
 - [x] **T1.5.5** `anchor_editor.py`: drag titik anchor, simpan — M
 - [x] **T1.5.6** Shading tipis dari luminance frame (opsional) — S
-- [ ] **T1.5.7** Uji 10 fixture (5 flat-lay, 5 worn) dari berbagai toko, catat hasil — M
+- [x] **T1.5.7** Uji 10 fixture (5 flat-lay, 5 worn) dari berbagai toko, catat hasil — M
 
 **Done when:** kemeja lengan pendek & panjang ikut gerak lengan atas; foto produk dipakai model bisa dipakai.
 

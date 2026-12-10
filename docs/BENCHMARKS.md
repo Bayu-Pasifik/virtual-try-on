@@ -58,3 +58,31 @@ worst case touches 10 ms. Move to `QOpenGLWidget` (backlog) only if real webcam 
 | rembg `isnet-general-use` CPU fallback | ~7 min first run (model download) | 0.66 s | — |
 
 Test photo: `flat_blue_tee_floor.jpg` (Wikimedia). Images that already have a useful alpha channel skip the model (`existing-alpha`).
+
+## Real product photos (T1.5.7)
+
+`scripts/fetch_real_fixtures.py` downloads 10 Wikimedia Commons photos listed in `tests/real/manifest.json`
+(5 flat-lay, 5 worn); `scripts/eval_fixtures.py` runs the full pipeline and renders each onto
+`tests/fixtures/person_pose.jpg` (arms horizontal, the hardest case for sleeves). Contact sheet: `data/logs/eval_fixtures.png`.
+
+| Photo | Kind | Detected | Cutout | Prepare (warm) | Result |
+|-------|------|----------|--------|----------------|--------|
+| flat_white_tee_carpet | flat-lay | flat-lay | birefnet-cuda | 0.3 s* | good; carpet removed cleanly |
+| flat_puzzle_blue | flat-lay | flat-lay | existing-alpha | 0.31 s | good |
+| flat_puzzle_black | flat-lay | flat-lay | existing-alpha | 0.22 s | good |
+| flat_blue_tee_floor | flat-lay | flat-lay | birefnet-cuda | 0.33 s | good |
+| flat_white_tee_mockup | flat-lay | flat-lay | birefnet-cuda | 0.29 s | good |
+| worn_man_longsleeve | worn | worn | birefnet-cuda | 0.58 s | good; long sleeves follow the arms |
+| worn_man_green | worn | worn | birefnet-cuda | 0.61 s | ok; hands at the hem leave small skin patches |
+| worn_woman_vneck | worn | worn | birefnet-cuda | 0.48 s | ok; a strand of hair stays on the shoulder |
+| worn_woman_red | worn | worn | birefnet-cuda | 0.56 s | poor; long hair and arms across the shirt cut holes and leave hair |
+| worn_woman_polo | worn | worn | birefnet-cuda | 0.63 s | ok; short sleeves are thin strips when arms are raised |
+
+\* first photo of a run also loads BiRefNet (~6 s; ~25 s when Windows file cache is cold).
+
+Classification flat-lay vs worn: **10/10**. Flat-lay photos give the best overlays. Worn photos work when the
+arms hang clear of the torso and hair is behind the shoulders; hair over the shirt and arms crossing it are the
+main failure cases (the anchor editor can fix placement, not missing cloth).
+
+Fixed while running this: sleeve pivot sat at mid-torso for long sleeves (now capped near the armhole) and
+arm-skin occlusion erased sleeves over the user's own arm.
