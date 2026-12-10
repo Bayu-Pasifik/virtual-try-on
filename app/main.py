@@ -14,6 +14,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--camera", type=int, default=0)
     ap.add_argument("--pose", choices=["full", "lite"], default="full")
     ap.add_argument("--image", help="use a still image instead of the webcam (testing)")
+    ap.add_argument("--garment", help="garment PNG with alpha; anchors read from the sibling .json")
     ap.add_argument("--smoke", type=float, default=0,
                     help="run N seconds, save a window grab to <data>/logs/smoke.png, print stats, exit")
     args = ap.parse_args(argv)
@@ -24,7 +25,8 @@ def main(argv: list[str] | None = None) -> int:
     from app.ui.main_window import MainWindow
 
     app = QApplication(sys.argv[:1])
-    win = MainWindow(camera_index=args.camera, pose_variant=args.pose, image=args.image)
+    win = MainWindow(camera_index=args.camera, pose_variant=args.pose, image=args.image,
+                     garment=args.garment)
     win.show()
     if args.smoke > 0:
         def finish():

@@ -9,6 +9,7 @@ from PySide6.QtWidgets import (QCheckBox, QComboBox, QHBoxLayout, QLabel, QMainW
 
 from app.core import paths
 from app.core.capture import CaptureThread, StaticSource, list_cameras
+from app.core.renderer import Garment, GarmentRenderer
 from app.core.tracking import InferenceThread, RateMeter, draw_skeleton
 from app.ui.video_view import VideoView
 
@@ -19,9 +20,21 @@ QCheckBox::indicator { width: 14px; height: 14px; }
 """
 
 
+def load_garment_file(path: str) -> Garment:
+    """PNG with alpha + sibling .json holding {"anchors": {...}}."""
+    import json
+    from pathlib import Path
+
+    img = cv2.imread(path, cv2.IMREAD_UNCHANGED)
+    if img is None or img.ndim != 3 or img.shape[2] != 4:
+        raise ValueError(f"{path}: needs a PNG with alpha channel")
+    meta = json.loads(Path(path).with_suffix(".json").read_text(encoding="utf-8"))
+    return Garment(img, meta["anchors"])
+
+
 class MainWindow(QMainWindow):
     def __init__(self, camera_index: int = 0, pose_variant: str = "full",
-                 image: str | None = None):
+                 image: str | None = None, garment: str | None = None):
         super().__init__()
         self.setWindowTitle("Virtual Try-On")
         self.resize(1280, 800)
@@ -37,7 +50,7 @@ class MainWindow(QMainWindow):
         self.mirror_box = QCheckBox("Mirror")
         self.mirror_box.setChecked(True)
         self.skeleton_box = QCheckBox("Skeleton")
-        self.skeleton_box.setChecked(True)
+        self.skeleton_box.setChecked(garment is None)
         self.pose_box = QComboBox()
         self.pose_box.addItems(["full", "lite"])
         self.pose_box.setCurrentText(pose_variant)
@@ -77,6 +90,10 @@ class MainWindow(QMainWindow):
             lambda v: self.inference.set_pose_model(self._pose_path(v)))
         QShortcut(QKeySequence("M"), self, activated=self.mirror_box.toggle)
 
+        self.renderer = GarmentRenderer()
+        if garment:
+            self.renderer.set_garment(load_garment_file(garment))
+
         self.render_rate = RateMeter()
         self._last_index = -1
         self.timer = QTimer(self)
@@ -92,12 +109,14 @@ class MainWindow(QMainWindow):
         self.inference.mirror = on
 
     def compose(self, frame, tracking):
-        """Build the displayed image. Later milestones add garment warp here."""
+        """Build the displayed image: mirrored frame + garment (+ debug skeleton)."""
         img = cv2.flip(frame.image, 1) if self.mirror_box.isChecked() else frame.image.copy()
-        if (tracking is not None and tracking.landmarks is not None
-                and self.skeleton_box.isChecked()
-                and tracking.extra.get("mirrored") == self.mirror_box.isChecked()):
-            draw_skeleton(img, tracking.landmarks)
+        lms = None
+        if tracking is not None and tracking.extra.get("mirrored") == self.mirror_box.isChecked():
+            lms = tracking.landmarks
+        self.renderer.render(img, lms, tracking.timestamp if tracking else frame.timestamp)
+        if lms is not None and self.skeleton_box.isChecked():
+            draw_skeleton(img, lms)
         return img
 
     def render(self) -> None:
@@ -119,6 +138,8 @@ class MainWindow(QMainWindow):
                  f"Pose   {self.inference.rate.fps:5.1f} FPS"]
         if tracking is not None:
             lines.append(f"Pose   {tracking.pose_ms:5.1f} ms ({self.pose_box.currentText()})")
+        if self.renderer.garment is not None:
+            lines.append(f"Warp   {self.renderer.stats.composite_ms:5.1f} ms")
         self.view.overlay_lines = lines
 
     def closeEvent(self, e):
