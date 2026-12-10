@@ -1,0 +1,5 @@
+# GPU stack (RTX 5070 = Blackwell sm_120 needs CUDA 12.8+ builds).
+# Install ONLY from the PyTorch cu128 index; PyPI serves CPU-only Windows wheels:
+#   uv pip install --python .venv\Scripts\python.exe --index-url https://download.pytorch.org/whl/cu128 -r requirements-gpu.txt
+torch==2.11.0+cu128
+torchvision==0.26.0+cu128

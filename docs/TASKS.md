@@ -31,7 +31,7 @@ Estimasi: S = ≤ 2 jam, M = ½–1 hari, L = 1–2 hari.
 - [x] **T1.8** Ukur waktu composite; kalau > 10 ms → catat untuk upgrade QOpenGLWidget — S
 
 ### Input & persiapan baju
-- [ ] **T1.9** PyTorch **cu128**, verifikasi `torch.cuda.is_available()` + nama GPU RTX 5070 — S
+- [x] **T1.9** PyTorch **cu128**, verifikasi `torch.cuda.is_available()` + nama GPU RTX 5070 — S
 - [ ] **T1.10** `cutout.py`: BiRefNet fp16 CUDA (lazy load), fallback `rembg` — M
 - [ ] **T1.11** `ingest.py`: drag & drop (image data / URL / file), paste Ctrl+V, dialog file, input URL — M
 - [x] **T1.12** `anchors.py` flat-lay: scanner alpha mask → LS/RS/LH/RH + test 5 fixture — M
