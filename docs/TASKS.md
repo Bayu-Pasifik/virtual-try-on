@@ -34,7 +34,7 @@ Estimasi: S = ≤ 2 jam, M = ½–1 hari, L = 1–2 hari.
 - [ ] **T1.9** PyTorch **cu128**, verifikasi `torch.cuda.is_available()` + nama GPU RTX 5070 — S
 - [ ] **T1.10** `cutout.py`: BiRefNet fp16 CUDA (lazy load), fallback `rembg` — M
 - [ ] **T1.11** `ingest.py`: drag & drop (image data / URL / file), paste Ctrl+V, dialog file, input URL — M
-- [ ] **T1.12** `anchors.py` flat-lay: scanner alpha mask → LS/RS/LH/RH + test 5 fixture — M
+- [x] **T1.12** `anchors.py` flat-lay: scanner alpha mask → LS/RS/LH/RH + test 5 fixture — M
 - [ ] **T1.13** Jalankan persiapan garment di worker (QThreadPool) + loading indicator — S
 
 ### Wardrobe & UI
