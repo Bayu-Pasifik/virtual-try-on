@@ -38,7 +38,7 @@ Estimasi: S = ≤ 2 jam, M = ½–1 hari, L = 1–2 hari.
 - [ ] **T1.13** Jalankan persiapan garment di worker (QThreadPool) + loading indicator — S
 
 ### Wardrobe & UI
-- [ ] **T1.14** `wardrobe.py`: simpan/muat folder + `meta.json` — S
+- [x] **T1.14** `wardrobe.py`: simpan/muat folder + `meta.json` — S
 - [ ] **T1.15** `wardrobe_panel.py`: thumbnail, klik ganti baju, hapus item — M
 - [ ] **T1.16** Slider scale / offsetY / width → simpan ke `userAdjust` — S
 - [ ] **T1.17** Screenshot ke `<data>\screenshots\` + shortcut (Space, M, ←/→, Ctrl+V) — S
