@@ -21,7 +21,7 @@ Estimasi: S = ≤ 2 jam, M = ½–1 hari, L = 1–2 hari.
 ## M1 — Overlay torso (Minggu 2–3)
 
 ### Render dulu (pakai PNG baju manual)
-- [ ] **T1.1** `one_euro.py` + unit test — S
+- [x] **T1.1** `one_euro.py` + unit test — S
 - [ ] **T1.2** `mapping.py`: landmark → target points (pad bahu/pinggul) + unit test — S
 - [ ] **T1.3** `warp.py`: homography 4 titik, warp ROI, alpha blend + unit test — M
 - [ ] **T1.4** Hubungkan: PNG kaos + anchor hardcode → tampil menempel di torso — S
