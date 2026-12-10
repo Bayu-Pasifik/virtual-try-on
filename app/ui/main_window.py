@@ -10,7 +10,7 @@ from PySide6.QtWidgets import (QCheckBox, QComboBox, QHBoxLayout, QLabel, QMainW
 from app.core import paths
 from app.core.capture import CaptureThread, StaticSource, list_cameras
 from app.core.renderer import Garment, GarmentRenderer
-from app.core.tracking import InferenceThread, RateMeter, draw_skeleton
+from app.core.tracking import InferenceThread, RateMeter, SegmentThread, draw_skeleton
 from app.ui.video_view import VideoView
 
 DARK_QSS = """
@@ -82,6 +82,9 @@ class MainWindow(QMainWindow):
             mirror=True,
         )
         self.inference.start()
+        self.segmenter = SegmentThread(
+            self.capture.latest, paths.mediapipe_dir() / "selfie_multiclass_256x256.tflite")
+        self.segmenter.start()
 
         self.camera_box.currentIndexChanged.connect(
             lambda _: self.capture.switch_camera(self.camera_box.currentData()))
@@ -107,6 +110,7 @@ class MainWindow(QMainWindow):
 
     def _set_mirror(self, on: bool) -> None:
         self.inference.mirror = on
+        self.segmenter.mirror = on
 
     def compose(self, frame, tracking):
         """Build the displayed image: mirrored frame + garment (+ debug skeleton)."""
@@ -138,14 +142,19 @@ class MainWindow(QMainWindow):
                  f"Pose   {self.inference.rate.fps:5.1f} FPS"]
         if tracking is not None:
             lines.append(f"Pose   {tracking.pose_ms:5.1f} ms ({self.pose_box.currentText()})")
+        seg = self.segmenter.latest.get()
+        if seg is not None:
+            lines.append(f"Seg    {self.segmenter.rate.fps:5.1f} FPS {seg.seg_ms:5.1f} ms")
         if self.renderer.garment is not None:
             lines.append(f"Warp   {self.renderer.stats.composite_ms:5.1f} ms")
         self.view.overlay_lines = lines
 
     def closeEvent(self, e):
         self.timer.stop()
+        self.segmenter.stop()
         self.inference.stop()
         self.capture.stop()
         self.inference.join(timeout=2)
+        self.segmenter.join(timeout=2)
         self.capture.join(timeout=2)
         super().closeEvent(e)

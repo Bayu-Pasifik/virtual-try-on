@@ -52,3 +52,34 @@ def test_window_renders_mirror_and_model_switch():
         assert win.render_rate.fps > 10
     finally:
         win.close()
+
+
+@pytest.mark.skipif(not SAMPLE.is_file(), reason="sample image not downloaded")
+def test_segment_thread_finds_person():
+    import cv2
+    import numpy as np
+
+    from app.core.capture import StaticSource
+    from app.core.tracking import SEG_CLOTHES, SegmentThread
+
+    paths.init()
+    model = paths.mediapipe_dir() / "selfie_multiclass_256x256.tflite"
+    if not model.is_file():
+        pytest.skip("models not downloaded")
+    src = StaticSource(cv2.imread(str(SAMPLE)))
+    seg = SegmentThread(src.latest, model)
+    src.start()
+    seg.start()
+    try:
+        end = time.time() + 5
+        while seg.latest.get() is None and time.time() < end:
+            time.sleep(0.05)
+        res = seg.latest.get()
+        assert res is not None, seg.error
+        assert res.mask.shape == (216, 384)
+        counts = np.bincount(res.mask.ravel(), minlength=6)
+        assert counts[SEG_CLOTHES] > 200 and counts[2] > 200  # clothes and body skin found
+    finally:
+        seg.stop()
+        src.stop()
+        seg.join(2)

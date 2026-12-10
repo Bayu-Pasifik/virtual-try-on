@@ -165,3 +165,68 @@ class InferenceThread(threading.Thread):
         pose.close()
         if seg is not None:
             seg.close()
+
+
+@dataclass
+class SegmentResult:
+    frame_index: int
+    timestamp: float
+    mask: np.ndarray  # uint8 category mask (h, w) at the reduced input size
+    mirrored: bool
+    seg_ms: float
+
+
+class SegmentThread(threading.Thread):
+    """Multiclass segmenter on its own thread and rate.
+
+    The model costs ~75-120 ms on CPU (docs/BENCHMARKS.md), so it must not block pose.
+    Frames are downscaled first; the mask is upsampled when used.
+    """
+
+    def __init__(self, source: LatestSlot, model: Path, mirror: bool = True,
+                 input_size: tuple[int, int] = (384, 216), min_interval: float = 0.0):
+        super().__init__(daemon=True, name="SegmentThread")
+        self.source = source
+        self.model = model
+        self.mirror = mirror
+        self.input_size = input_size
+        self.min_interval = min_interval
+        self.latest = LatestSlot()
+        self.rate = RateMeter(10)
+        self.error: str | None = None
+        self._stop_evt = threading.Event()
+
+    def stop(self) -> None:
+        self._stop_evt.set()
+
+    def run(self) -> None:
+        try:
+            seg = create_segmenter(self.model)
+        except Exception as e:
+            self.error = f"Gagal memuat segmenter: {e}"
+            return
+        last_index, last_ts_ms = -1, -1
+        while not self._stop_evt.is_set():
+            frame = self.source.get()
+            if frame is None or frame.index == last_index:
+                time.sleep(0.005)
+                continue
+            last_index = frame.index
+            mirrored = self.mirror
+            small = cv2.resize(frame.image, self.input_size, interpolation=cv2.INTER_AREA)
+            if mirrored:
+                small = cv2.flip(small, 1)
+            mp_img = mp.Image(image_format=mp.ImageFormat.SRGB,
+                              data=cv2.cvtColor(small, cv2.COLOR_BGR2RGB))
+            ts_ms = max(int(frame.timestamp * 1000), last_ts_ms + 1)
+            last_ts_ms = ts_ms
+            t0 = time.perf_counter()
+            res = seg.segment_for_video(mp_img, ts_ms)
+            mask = res.category_mask.numpy_view()
+            mask = mask.reshape(mask.shape[:2]).copy()
+            ms = (time.perf_counter() - t0) * 1000
+            self.rate.tick()
+            self.latest.put(SegmentResult(frame.index, frame.timestamp, mask, mirrored, ms))
+            if self.min_interval:
+                self._stop_evt.wait(self.min_interval)
+        seg.close()
