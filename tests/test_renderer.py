@@ -45,3 +45,29 @@ def test_nothing_drawn_without_pose_or_garment():
     r.render(frame, body_lms(vis=0.1), 0.1)
     assert not frame.any()
 
+
+
+def test_arm_skin_drawn_over_garment():
+    r = GarmentRenderer()
+    r.set_garment(load_garment_file(str(FIXTURE)))
+    lms = body_lms()
+    lms[13, :2], lms[15, :2] = (600, 350), (700, 400)  # forearm across the chest
+    frame = np.full((720, 1280, 3), 77, np.uint8)
+    mask = np.zeros((216, 384), np.uint8)
+    mask[:] = 4  # clothes
+    x0, x1 = int(600 * 384 / 1280), int(700 * 384 / 1280)
+    y0, y1 = int(340 * 216 / 720), int(410 * 216 / 720)
+    mask[y0:y1, x0:x1] = 2  # body skin where the forearm is
+    r.render(frame, lms, 0.0, mask)
+    assert r.stats.extra["occluded_px"] > 1000
+    assert tuple(frame[375, 650]) == (77, 77, 77)    # forearm shows the real frame
+    assert tuple(frame[480, 640]) != (77, 77, 77)    # rest of torso shows garment
+
+
+def test_occlusion_disabled_keeps_garment():
+    r = GarmentRenderer()
+    r.occlusion_enabled = False
+    r.set_garment(load_garment_file(str(FIXTURE)))
+    frame = np.full((720, 1280, 3), 77, np.uint8)
+    r.render(frame, body_lms(), 0.0, np.full((216, 384), 2, np.uint8))
+    assert "occluded_px" not in r.stats.extra

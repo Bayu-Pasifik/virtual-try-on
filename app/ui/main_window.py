@@ -118,7 +118,9 @@ class MainWindow(QMainWindow):
         lms = None
         if tracking is not None and tracking.extra.get("mirrored") == self.mirror_box.isChecked():
             lms = tracking.landmarks
-        self.renderer.render(img, lms, tracking.timestamp if tracking else frame.timestamp)
+        seg = self.segmenter.latest.get()
+        mask = seg.mask if seg is not None and seg.mirrored == self.mirror_box.isChecked() else None
+        self.renderer.render(img, lms, tracking.timestamp if tracking else frame.timestamp, mask)
         if lms is not None and self.skeleton_box.isChecked():
             draw_skeleton(img, lms)
         return img
