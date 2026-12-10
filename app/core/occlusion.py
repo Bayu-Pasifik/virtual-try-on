@@ -8,6 +8,7 @@ import cv2
 import numpy as np
 
 from app.core.mapping import L_ELBOW, L_WRIST, R_ELBOW, R_WRIST
+from app.core.warp import alpha_mix
 
 SEG_BODY_SKIN = 2
 HAND_POINTS = {L_WRIST: (17, 19, 21), R_WRIST: (18, 20, 22)}  # pinky, index, thumb
@@ -57,9 +58,14 @@ def apply(composited: np.ndarray, original: np.ndarray, alpha: np.ndarray,
           roi: Roi | None = None) -> None:
     """In place: composited = original*a + composited*(1-a) inside roi; alpha is roi-sized uint8."""
     x0, y0, x1, y1 = roi or (0, 0, composited.shape[1], composited.shape[0])
-    if not alpha.any():
+    bx, by, bw, bh = cv2.boundingRect(alpha)  # arms cover a small part of the ROI
+    if bw == 0 or bh == 0:
         return
-    a = alpha[..., None].astype(np.uint16)
+    alpha = np.ascontiguousarray(alpha[by:by + bh, bx:bx + bw])
+    original = original[by:by + bh, bx:bx + bw]
+    x0, y0, x1, y1 = x0 + bx, y0 + by, x0 + bx + bw, y0 + by + bh
     c = composited[y0:y1, x0:x1]
-    o = original[y0:y1, x0:x1]
-    c[:] = ((o.astype(np.uint16) * a + c.astype(np.uint16) * (255 - a) + 127) // 255).astype(np.uint8)
+    tmp = c if c.flags["C_CONTIGUOUS"] else np.ascontiguousarray(c)
+    alpha_mix(tmp, np.ascontiguousarray(original), alpha)
+    if tmp is not c:
+        c[:] = tmp

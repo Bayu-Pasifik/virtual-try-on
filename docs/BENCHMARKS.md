@@ -25,3 +25,23 @@ Run it on its own thread at its own rate (~8 Hz) so it never blocks pose, and re
 
 Built-in webcam index 0: no MJPG; YUY2 only. 1280×720: MSMF ~17 FPS, DSHOW ~10 FPS. Capture uses MSMF first, DSHOW as fallback.
 During the test the frames were almost black (mean 1.6/255): lens cover closed or room dark, which also lowers FPS through auto-exposure.
+
+## M1 — T1.8 Render cost (1280×720, 2026-12-10)
+
+Command: `.venv\Scripts\python.exe -m scripts.bench_render` (random frame and random segmentation mask = worst case for occlusion).
+Torso scale 1.0 = shoulders 240 px apart (user ~1.5 m from the webcam); 1.5 = very close.
+
+| Torso scale | Occlusion | Render (warp + blend + occlusion) | QImage |
+|-------------|-----------|-----------------------------------|--------|
+| 0.6 | off | 1.1 ms | 0.3 ms |
+| 0.6 | on | 1.8 ms | 0.3 ms |
+| 1.0 | off | 2.6 ms | 0.3 ms |
+| 1.0 | on | 4.5 ms | 0.4 ms |
+| 1.5 | off | 5.4 ms | 0.4 ms |
+| 1.5 | on | 10.0 ms | 0.4 ms |
+
+First version used uint16 numpy math for blending: 17 ms at scale 1.0 and 37 ms at scale 1.5. Switching to OpenCV
+saturating ops (`cv2.multiply`/`cv2.add`) and limiting the occlusion mix to the arm bounding box cut it 4×.
+
+**Decision:** stay on the CPU (OpenCV) compositor. Typical distance is well under the 8 ms budget; only the very-close
+worst case touches 10 ms. Move to `QOpenGLWidget` (backlog) only if real webcam use shows frame drops.
