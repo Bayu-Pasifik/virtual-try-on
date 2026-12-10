@@ -87,4 +87,47 @@ def init(root: Path | None = None) -> Path:
         d.mkdir(parents=True, exist_ok=True)
     os.environ["HF_HOME"] = str(models_dir() / "hf")
     os.environ["TORCH_HOME"] = str(models_dir() / "torch")
+    os.environ["U2NET_HOME"] = str(models_dir() / "u2net")  # rembg fallback models
     return _data_dir
+
+
+class RelocateError(Exception):
+    pass
+
+
+def relocate_data(new_dir: Path, root: Path | None = None) -> Path:
+    """Move the data folder to new_dir and record it in config.json.
+
+    Contents are copied first, then config.json is updated, then the old folder is removed,
+    so a failure part-way leaves the old location in use. Restart the app afterwards.
+    """
+    import shutil
+
+    root = root or app_root()
+    old = resolve_data_dir(root).resolve()
+    new = Path(new_dir).resolve()
+    if new == old:
+        return new
+    if new.is_relative_to(old) or old.is_relative_to(new):
+        raise RelocateError("Folder baru tidak boleh berada di dalam folder data lama (atau sebaliknya)")
+    if new.exists() and any(new.iterdir()):
+        raise RelocateError(f"Folder tujuan tidak kosong: {new}")
+    if os.environ.get("VTO_DATA_DIR"):
+        raise RelocateError("VTO_DATA_DIR di-set; ubah environment variable itu untuk memindah data")
+    new.parent.mkdir(parents=True, exist_ok=True)
+    if old.is_dir():
+        shutil.copytree(old, new, dirs_exist_ok=True)
+    else:
+        new.mkdir(parents=True, exist_ok=True)
+    cfg = root / "config.json"
+    data = {}
+    if cfg.is_file():
+        try:
+            data = json.loads(cfg.read_text(encoding="utf-8"))
+        except ValueError:
+            data = {}
+    data["dataDir"] = str(new)
+    cfg.write_text(json.dumps(data, indent=2), encoding="utf-8")
+    if old.is_dir():
+        shutil.rmtree(old, ignore_errors=True)
+    return new

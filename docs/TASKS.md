@@ -43,7 +43,7 @@ Estimasi: S = ≤ 2 jam, M = ½–1 hari, L = 1–2 hari.
 - [ ] **T1.16** Slider scale / offsetY / width → simpan ke `userAdjust` — S
 - [ ] **T1.17** Screenshot ke `<data>\screenshots\` + shortcut (Space, M, ←/→, Ctrl+V) — S
 - [x] **T1.18** Settings persisten (kamera, mirror) di `<data>\settings.json` — S
-- [ ] **T1.19** Menu Settings → "Lokasi data": pilih folder baru, pindahkan isi, restart — M
+- [x] **T1.19** Menu Settings → "Lokasi data": pilih folder baru, pindahkan isi, restart — M
 
 **Done when:** drag gambar kaos flat-lay dari browser → dalam ≤ 3 detik kaos menempel di torso, ikut gerak, tangan menyilang tetap terlihat, ≥ 30 FPS.
 
