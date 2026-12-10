@@ -71,3 +71,38 @@ def test_occlusion_disabled_keeps_garment():
     frame = np.full((720, 1280, 3), 77, np.uint8)
     r.render(frame, body_lms(), 0.0, np.full((216, 384), 2, np.uint8))
     assert "occluded_px" not in r.stats.extra
+
+
+def _render_seq(r, seq):
+    """seq: list of (t, visible). Returns list of (opacity, drawn, hint)."""
+    out = []
+    for t, vis in seq:
+        frame = np.zeros((720, 1280, 3), np.uint8)
+        r.render(frame, body_lms() if vis else None, t)
+        out.append((r.opacity, frame.any(), r.hint))
+    return out
+
+
+def test_fade_in_then_grace_then_fade_out_with_hint():
+    r = GarmentRenderer()
+    r.set_garment(load_garment_file(str(FIXTURE)))
+    seq = [(i / 30, True) for i in range(10)]                 # 0.0-0.3 s visible
+    seq += [(0.3 + i / 30, False) for i in range(1, 25)]      # lost for 0.8 s
+    res = _render_seq(r, seq)
+    assert 0 < res[0][0] < 1 and res[0][1]                    # first frame drawn, partly faded
+    assert res[9][0] == 1.0                                   # fully in after 150 ms
+    grace = res[10:18]                                        # lost < 0.3 s
+    assert all(o == 1.0 and drawn and hint is None for o, drawn, hint in grace)
+    later = res[19:]
+    assert all(h is not None for _, _, h in later)            # hint after 300 ms
+    assert later[-1][0] == 0.0 and not later[-1][1]           # gone after fade
+    opacities = [o for o, _, _ in res[10:]]
+    assert opacities == sorted(opacities, reverse=True)       # monotonic fade
+
+
+def test_hint_clears_when_torso_returns():
+    r = GarmentRenderer()
+    r.set_garment(load_garment_file(str(FIXTURE)))
+    res = _render_seq(r, [(0, False), (1.0, False), (1.033, True)])
+    assert res[1][2] is not None
+    assert res[2][2] is None and res[2][1]

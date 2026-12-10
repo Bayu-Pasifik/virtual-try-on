@@ -132,7 +132,7 @@ class MainWindow(QMainWindow):
         elif self.capture.error:
             self.view.message = self.capture.error
         else:
-            self.view.message = None
+            self.view.message = self.renderer.hint
         if frame is None or frame.index == self._last_index:
             self.view.update()
             return

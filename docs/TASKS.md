@@ -27,7 +27,7 @@ Estimasi: S = ≤ 2 jam, M = ½–1 hari, L = 1–2 hari.
 - [x] **T1.4** Hubungkan: PNG kaos + anchor hardcode → tampil menempel di torso — S
 - [x] **T1.5** Segmenter multiclass di `SegmentThread` sendiri (~11 FPS, input 384×216; lihat BENCHMARKS.md) — S
 - [x] **T1.6** `occlusion.py`: mask body-skin dekat lengan, composite di atas garment — M
-- [ ] **T1.7** Fade out + hint saat bahu/pinggang tidak terlihat — S
+- [x] **T1.7** Fade out + hint saat bahu/pinggang tidak terlihat — S
 - [ ] **T1.8** Ukur waktu composite; kalau > 10 ms → catat untuk upgrade QOpenGLWidget — S
 
 ### Input & persiapan baju
