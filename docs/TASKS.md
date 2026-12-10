@@ -61,7 +61,7 @@ Estimasi: S = ≤ 2 jam, M = ½–1 hari, L = 1–2 hari.
 
 ## M2 — HD Snapshot (Minggu 5–6)
 
-- [ ] **T2.1** Install CatVTON, sesuaikan dependency ke torch cu128 — M
+- [x] **T2.1** Install CatVTON, sesuaikan dependency ke torch cu128 — M
 - [ ] **T2.2** `hd/catvton.py`: frame + garment → hasil, fp16, lazy load, ukur waktu & VRAM (BiRefNet + CatVTON muat bersamaan di 12 GB?) — M
 - [ ] **T2.3** Tombol "HD Snapshot" + panel hasil + progress — S
 - [ ] **T2.4** Simpan hasil HD ke galeri — S
