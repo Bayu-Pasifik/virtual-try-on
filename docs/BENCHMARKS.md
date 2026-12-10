@@ -101,3 +101,21 @@ In this build garment cutout uses rembg on the CPU and HD snapshot is disabled.
 Silent install to `D:\program\vto-install-test`: Start Menu entries "Virtual Try-On" and "Uninstall Virtual Try-On"
 created; the installed exe downloaded the models on first start and ran the smoke test at 30 FPS.
 Silent uninstall removed the program files and shortcuts and kept the `data\` folder (wardrobe, models).
+
+## HD snapshot — CatVTON (T2.1–T2.4), RTX 5070
+
+Weights: `stable-diffusion-v1-5/stable-diffusion-inpainting` UNet (fp16 safetensors), `stabilityai/sd-vae-ft-mse`,
+`zhengchong/CatVTON` `mix-48k-1024` attention (CC BY-NC-SA 4.0). ~2 GB download (`scripts/fetch_hd_models.py`).
+The upstream CatVTON repository is gone (404); inference is reimplemented in `app/hd/catvton.py` from the
+published pipeline, with the try-on mask from MediaPipe (no DensePose/SCHP/detectron2).
+
+`scripts/bench_hd.py`, 768×1024, 30 DDIM steps, CFG 2.5, fp16:
+
+| | Load | 30 steps | Peak VRAM |
+|---|------|----------|-----------|
+| CatVTON alone | 2.3–2.9 s | 22.1 s | 3.57 GB |
+| CatVTON + BiRefNet resident | 2.9 s | 22.1 s | 4.00 GB |
+
+BiRefNet and CatVTON fit together in 12 GB with ~8 GB to spare. In the app (button → worker → result dialog →
+`data\hd\`): 34 s for the first snapshot including model load, 30 progress updates.
+Forearms and hands are kept out of the mask; without that the model turned T-shirts into long sleeves.

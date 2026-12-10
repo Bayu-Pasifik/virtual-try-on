@@ -3,7 +3,7 @@ is removed and whose self-attention is fine-tuned; person and garment are concat
 the height axis and denoised together.
 
 Weights (downloaded on first use into <data>/models/hf):
-  booksforcharlie/stable-diffusion-inpainting   UNet + scheduler (SD-1.5 inpainting)
+  stable-diffusion-v1-5/stable-diffusion-inpainting  UNet (fp16 safetensors) + scheduler
   stabilityai/sd-vae-ft-mse                       VAE
   zhengchong/CatVTON  mix-48k-1024/attention      self-attention weights (CC BY-NC-SA 4.0:
                                                   non-commercial use only)
@@ -20,7 +20,7 @@ from dataclasses import dataclass
 import cv2
 import numpy as np
 
-BASE_REPO = "booksforcharlie/stable-diffusion-inpainting"
+BASE_REPO = "stable-diffusion-v1-5/stable-diffusion-inpainting"
 VAE_REPO = "stabilityai/sd-vae-ft-mse"
 ATTN_REPO = "zhengchong/CatVTON"
 ATTN_SUBFOLDER = "mix-48k-1024/attention"
@@ -65,7 +65,7 @@ def garment_on_white(bgra: np.ndarray) -> np.ndarray:
 
 
 def upper_body_mask(category_mask: np.ndarray, lms: np.ndarray, size: tuple[int, int],
-                    dilate_frac: float = 0.06) -> np.ndarray:
+                    dilate_frac: float = 0.06, keep_forearms: bool = True) -> np.ndarray:
     """uint8 (h, w) inpainting mask for a top: clothes + arm/torso skin between neck and hips,
     plus the padded torso quad, dilated. Face and hair are never masked."""
     from app.core.mapping import L_HIP, L_SHOULDER, R_HIP, R_SHOULDER, target_points
@@ -80,7 +80,16 @@ def upper_body_mask(category_mask: np.ndarray, lms: np.ndarray, size: tuple[int,
     torso_h = float(np.linalg.norm(mid_s - mid_h))
     top = int(min(lms[L_SHOULDER, 1], lms[R_SHOULDER, 1]) - 0.12 * torso_h)
     bottom = int(max(lms[L_HIP, 1], lms[R_HIP, 1]) + 0.15 * torso_h)
-    m = np.isin(cm, (2, 4)).astype(np.uint8) * 255          # body skin, clothes
+    skin = np.isin(cm, (2,)).astype(np.uint8) * 255
+    # Forearms and hands stay: repainting them lets the model turn a T-shirt into long sleeves.
+    if keep_forearms:
+        for el, wr in ((13, 15), (14, 16)):
+            if lms[el, 3] > 0.5 and lms[wr, 3] > 0.5:
+                e, w_ = lms[el, :2], lms[wr, :2]
+                start = e + 0.15 * (w_ - e)          # just below the elbow
+                cv2.line(skin, tuple(int(v) for v in start), tuple(int(v) for v in w_ + 0.3 * (w_ - e)),
+                         0, max(int(0.3 * torso_h), 3))
+    m = np.maximum(skin, (cm == 4).astype(np.uint8) * 255)   # + clothes
     m[:max(top, 0)] = 0
     m[max(bottom, 0):] = 0
     quad = target_points(lms, MappingParams(shoulder_pad=0.2, hip_pad=0.15)).astype(np.int32)
@@ -122,12 +131,15 @@ class CatVTON:
             self.torch = torch
             self.dtype = {"fp16": torch.float16, "bf16": torch.bfloat16, "fp32": torch.float32}[self.dtype_name]
             self.scheduler = DDIMScheduler.from_pretrained(BASE_REPO, subfolder="scheduler")
-            self.vae = AutoencoderKL.from_pretrained(VAE_REPO).to(self.device, dtype=self.dtype)
-            unet = UNet2DConditionModel.from_pretrained(BASE_REPO, subfolder="unet")
+            self.vae = AutoencoderKL.from_pretrained(VAE_REPO, use_safetensors=True).to(self.device, dtype=self.dtype)
+            # safetensors only: never unpickle downloaded weights
+            unet = UNet2DConditionModel.from_pretrained(BASE_REPO, subfolder="unet", variant="fp16",
+                                                        use_safetensors=True)
             _skip_cross_attention(unet)
             attn = _self_attention_modules(unet)
             weights = hf_hub_download(ATTN_REPO, f"{ATTN_SUBFOLDER}/model.safetensors")
-            missing, unexpected = attn.load_state_dict(load_file(weights), strict=False)
+            missing, unexpected = attn.load_state_dict(remap_attention_keys(load_file(weights)),
+                                                       strict=False)
             if unexpected or missing:
                 raise RuntimeError(f"CatVTON attention weights mismatch: missing={missing[:3]} "
                                    f"unexpected={unexpected[:3]}")
@@ -215,11 +227,15 @@ def _skip_cross_attention(unet) -> None:
 
 
 def _self_attention_modules(unet):
-    """Same module list (and therefore state-dict keys) the CatVTON checkpoint was saved from:
-    every module whose qualified name contains 'attn1', in named_modules() order."""
+    """The self-attention blocks ('...attn1') in named_modules() order."""
     import torch
-    mods = torch.nn.ModuleList()
-    for name, mod in unet.named_modules():
-        if "attn1" in name:
-            mods.append(mod)
-    return mods
+    return torch.nn.ModuleList(m for name, m in unet.named_modules() if name.endswith("attn1"))
+
+
+def remap_attention_keys(sd: dict) -> dict:
+    """The checkpoint indexes every module whose name contains 'attn1' (the block, its 6
+    sub-layers and its nn.Module processor = 8 per block). Re-index by block: '16.to_q.weight'
+    becomes '2.to_q.weight'."""
+    idx = sorted({int(k.split(".", 1)[0]) for k in sd})
+    block = {old: i for i, old in enumerate(idx)}
+    return {f"{block[int(k.split('.', 1)[0])]}.{k.split('.', 1)[1]}": v for k, v in sd.items()}
