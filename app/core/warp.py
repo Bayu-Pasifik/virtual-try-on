@@ -30,9 +30,14 @@ def warp_to_roi(garment: np.ndarray, src_pts: np.ndarray, dst_pts: np.ndarray,
     garment: (h, w, 4) RGBA (or BGRA; channels are passed through). frame_size: (width, height).
     Returns None if the garment falls outside the frame or the homography is degenerate.
     """
+    return warp_with_h(garment, homography(src_pts, dst_pts), frame_size)
+
+
+def warp_with_h(garment: np.ndarray, H: np.ndarray,
+                frame_size: tuple[int, int]) -> WarpedGarment | None:
+    """Warp the whole garment by a 3x3 matrix H into its frame ROI (see warp_to_roi)."""
     fw, fh = frame_size
     gh, gw = garment.shape[:2]
-    H = homography(src_pts, dst_pts)
     corners = np.array([[0, 0, 1], [gw, 0, 1], [gw, gh, 1], [0, gh, 1]], np.float64).T
     proj = H @ corners
     if np.any(proj[2] <= 1e-6):  # corner behind the projection plane: flipped quad

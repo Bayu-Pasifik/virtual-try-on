@@ -106,3 +106,30 @@ def test_hint_clears_when_torso_returns():
     res = _render_seq(r, [(0, False), (1.0, False), (1.033, True)])
     assert res[1][2] is not None
     assert res[2][2] is None and res[2][1]
+
+
+def test_shading_follows_frame_luminance():
+    from app.core.renderer import shading_factor
+    region = np.zeros((200, 200, 3), np.uint8)
+    region[:, :100] = 60     # shadow side
+    region[:, 100:] = 180    # lit side
+    f = shading_factor(region, 0.25)
+    assert f[100, 20] < 1.0 < f[100, 180]
+    assert 0.75 <= f.min() and f.max() <= 1.25
+
+
+def test_shading_darkens_garment_in_shadow():
+    g = load_garment_file(str(FIXTURE))
+    frame = np.full((720, 1280, 3), 180, np.uint8)
+    frame[:, :640] = 50
+    plain, shaded = frame.copy(), frame.copy()
+    r = GarmentRenderer()
+    r.set_garment(g)
+    r.render(plain, body_lms(), 0.0)
+    r2 = GarmentRenderer()
+    r2.shading_enabled = True
+    r2.set_garment(g)
+    r2.render(shaded, body_lms(), 0.0)
+    left, right = (slice(400, 420), slice(560, 580)), (slice(400, 420), slice(700, 720))
+    assert shaded[left].mean() < plain[left].mean()
+    assert shaded[right].mean() > plain[right].mean()

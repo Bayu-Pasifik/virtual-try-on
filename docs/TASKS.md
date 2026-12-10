@@ -51,10 +51,10 @@ Estimasi: S = ≤ 2 jam, M = ½–1 hari, L = 1–2 hari.
 
 - [ ] **T1.5.1** `anchors.py` worn: pose pada foto produk + mask kelas `clothes` AND alpha BiRefNet — M
 - [ ] **T1.5.2** Auto-klasifikasi flat-lay vs worn — S
-- [ ] **T1.5.3** Potong region sleeve kiri/kanan dari mask — M
-- [ ] **T1.5.4** Transform sleeve mengikuti bahu→siku + feather sambungan — L
+- [x] **T1.5.3** Potong region sleeve kiri/kanan dari mask — M
+- [x] **T1.5.4** Transform sleeve mengikuti bahu→siku + feather sambungan — L
 - [ ] **T1.5.5** `anchor_editor.py`: drag titik anchor, simpan — M
-- [ ] **T1.5.6** Shading tipis dari luminance frame (opsional) — S
+- [x] **T1.5.6** Shading tipis dari luminance frame (opsional) — S
 - [ ] **T1.5.7** Uji 10 fixture (5 flat-lay, 5 worn) dari berbagai toko, catat hasil — M
 
 **Done when:** kemeja lengan pendek & panjang ikut gerak lengan atas; foto produk dipakai model bisa dipakai.
