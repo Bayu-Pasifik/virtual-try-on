@@ -110,10 +110,21 @@ class InferenceThread(threading.Thread):
         self.rate = RateMeter()
         self.error: str | None = None
         self._stop_evt = threading.Event()
+        self._swap_lock = threading.Lock()
         self._swap_pose: Path | None = None
+        self.frame_errors = 0
+        self.last_frame_error = ""
+        self._last_ts_ms = -1
+        self._last_mask = None
 
     def set_pose_model(self, path: Path) -> None:
-        self._swap_pose = path
+        with self._swap_lock:
+            self._swap_pose = path
+
+    def _take_swap(self) -> Path | None:
+        with self._swap_lock:
+            swap, self._swap_pose = self._swap_pose, None
+        return swap
 
     def stop(self) -> None:
         self._stop_evt.set()
@@ -130,41 +141,57 @@ class InferenceThread(threading.Thread):
         last_mask = None
         n = 0
         while not self._stop_evt.is_set():
-            if self._swap_pose is not None:
-                pose.close()
-                self.pose_model, self._swap_pose = self._swap_pose, None
-                pose = create_pose(self.pose_model)
-                last_ts_ms = -1
+            swap = self._take_swap()
+            if swap is not None:
+                try:
+                    new_pose = create_pose(swap)
+                except Exception as e:
+                    self.error = f"Gagal memuat model: {e}"
+                else:
+                    pose.close()
+                    pose, self.pose_model, self.error = new_pose, swap, None
+                    last_ts_ms = -1
             frame = self.source.get()
             if frame is None or frame.index == last_index:
                 time.sleep(0.002)
                 continue
             last_index = frame.index
-            img = cv2.flip(frame.image, 1) if self.mirror else frame.image
-            h, w = img.shape[:2]
-            rgb = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
-            mp_img = mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb)
-            ts_ms = max(int(frame.timestamp * 1000), last_ts_ms + 1)  # strictly increasing
-            last_ts_ms = ts_ms
-
-            t0 = time.perf_counter()
-            res = pose.detect_for_video(mp_img, ts_ms)
-            t1 = time.perf_counter()
-            lms = landmarks_to_array(res.pose_landmarks[0], w, h) if res.pose_landmarks else None
-
-            seg_ms = 0.0
-            if seg is not None and n % self.seg_every == 0:
-                s0 = time.perf_counter()
-                sres = seg.segment_for_video(mp_img, ts_ms)
-                last_mask = sres.category_mask.numpy_view().copy()
-                seg_ms = (time.perf_counter() - s0) * 1000
-            n += 1
-            self.rate.tick()
-            self.latest.put(TrackingResult(frame.index, frame.timestamp, lms, last_mask,
-                                           (t1 - t0) * 1000, seg_ms, {"mirrored": self.mirror}))
+            mirrored = self.mirror  # read once: the flip and the label must agree
+            try:
+                n = self._process(frame, mirrored, pose, seg, n, last_ts_ms, last_mask)
+            except Exception as e:  # keep tracking alive; a bad frame must not kill the thread
+                self.frame_errors += 1
+                self.last_frame_error = f"{type(e).__name__}: {e}"
+            last_ts_ms = self._last_ts_ms
+            last_mask = self._last_mask
         pose.close()
         if seg is not None:
             seg.close()
+
+    def _process(self, frame, mirrored, pose, seg, n, last_ts_ms, last_mask) -> int:
+        img = cv2.flip(frame.image, 1) if mirrored else frame.image
+        h, w = img.shape[:2]
+        rgb = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
+        mp_img = mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb)
+        ts_ms = max(int(frame.timestamp * 1000), last_ts_ms + 1)  # strictly increasing
+        self._last_ts_ms = ts_ms
+
+        t0 = time.perf_counter()
+        res = pose.detect_for_video(mp_img, ts_ms)
+        t1 = time.perf_counter()
+        lms = landmarks_to_array(res.pose_landmarks[0], w, h) if res.pose_landmarks else None
+
+        seg_ms = 0.0
+        if seg is not None and n % self.seg_every == 0:
+            s0 = time.perf_counter()
+            sres = seg.segment_for_video(mp_img, ts_ms)
+            last_mask = sres.category_mask.numpy_view().copy()
+            seg_ms = (time.perf_counter() - s0) * 1000
+        self._last_mask = last_mask
+        self.rate.tick()
+        self.latest.put(TrackingResult(frame.index, frame.timestamp, lms, last_mask,
+                                       (t1 - t0) * 1000, seg_ms, {"mirrored": mirrored}))
+        return n + 1
 
 
 @dataclass

@@ -109,7 +109,8 @@ def clothes_mask(bgr: np.ndarray, model_path) -> np.ndarray:
     with create_segmenter(model_path, vision.RunningMode.IMAGE) as seg:
         res = seg.segment(mp.Image(image_format=mp.ImageFormat.SRGB,
                                    data=cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB)))
-    cm = res.category_mask.numpy_view()
+        # copy while the task is alive: the view points into memory freed on close()
+        cm = res.category_mask.numpy_view().copy()
     cm = cm.reshape(cm.shape[:2])
     if cm.shape != bgr.shape[:2]:
         cm = cv2.resize(cm, (bgr.shape[1], bgr.shape[0]), interpolation=cv2.INTER_NEAREST)

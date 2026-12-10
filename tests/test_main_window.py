@@ -31,14 +31,19 @@ def test_window_renders_mirror_and_model_switch():
     win = MainWindow(image=str(SAMPLE))
     win.show()
     try:
-        _pump(app, 3)
+        end = time.time() + 15
+        while (win.inference.latest.get() is None or win.inference.latest.get().landmarks is None)                 and time.time() < end:
+            _pump(app, 0.1)
+        _pump(app, 1)
         t = win.inference.latest.get()
         assert t is not None and t.landmarks is not None
         assert win.view.message is None
         nose_mirrored = float(t.landmarks[0, 0])
 
         win.mirror_box.setChecked(False)
-        _pump(app, 1.5)
+        end = time.time() + 10
+        while win.inference.latest.get().extra["mirrored"] and time.time() < end:
+            _pump(app, 0.1)
         t2 = win.inference.latest.get()
         assert t2.extra["mirrored"] is False
         nose = float(t2.landmarks[0, 0])
@@ -46,7 +51,9 @@ def test_window_renders_mirror_and_model_switch():
         assert abs((1280 - nose) - nose_mirrored) < 15    # same point, flipped frame
 
         win.pose_box.setCurrentText("lite")
-        _pump(app, 2)
+        end = time.time() + 10
+        while win.inference.pose_model.name != "pose_landmarker_lite.task" and time.time() < end:
+            _pump(app, 0.1)
         assert win.inference.pose_model.name == "pose_landmarker_lite.task"
         assert win.inference.error is None
         assert win.render_rate.fps > 10
