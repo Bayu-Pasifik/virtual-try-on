@@ -11,8 +11,8 @@ paths.init()  # must run before any torch / huggingface import
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--camera", type=int, default=0)
-    ap.add_argument("--pose", choices=["full", "lite"], default="full")
+    ap.add_argument("--camera", type=int, default=None, help="default: last used (settings.json)")
+    ap.add_argument("--pose", choices=["full", "lite"], default=None)
     ap.add_argument("--image", help="use a still image instead of the webcam (testing)")
     ap.add_argument("--garment", help="garment PNG with alpha; anchors read from the sibling .json")
     ap.add_argument("--smoke", type=float, default=0,

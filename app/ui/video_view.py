@@ -23,6 +23,8 @@ class VideoView(QWidget):
         self._image: QImage | None = None
         self.overlay_lines: list[str] = []
         self.message: str | None = "Membuka kamera..."
+        self.busy = False
+        self._spin = 0
 
     def set_frame(self, img: np.ndarray) -> None:
         self._image = bgr_to_qimage(img)
@@ -50,6 +52,14 @@ class VideoView(QWidget):
             p.setPen(QColor(120, 255, 160))
             p.drawText(self.width() - 230, y, line)
             y += 18
+        if self.busy:
+            self._spin = (self._spin + 1) % 40
+            dots = "." * (1 + self._spin // 10)
+            p.setFont(QFont("Segoe UI", 12))
+            p.fillRect(QRect(12, self.height() - 44, 230, 32), QColor(0, 0, 0, 160))
+            p.setPen(QColor(255, 210, 120))
+            p.drawText(QRect(12, self.height() - 44, 230, 32), Qt.AlignmentFlag.AlignCenter,
+                       f"Memproses baju{dots}")
         if self.message:
             p.setFont(QFont("Segoe UI", 14))
             p.setPen(QColor(230, 230, 230))

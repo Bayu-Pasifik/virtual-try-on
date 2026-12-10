@@ -39,9 +39,9 @@ Estimasi: S = ≤ 2 jam, M = ½–1 hari, L = 1–2 hari.
 
 ### Wardrobe & UI
 - [x] **T1.14** `wardrobe.py`: simpan/muat folder + `meta.json` — S
-- [ ] **T1.15** `wardrobe_panel.py`: thumbnail, klik ganti baju, hapus item — M
-- [ ] **T1.16** Slider scale / offsetY / width → simpan ke `userAdjust` — S
-- [ ] **T1.17** Screenshot ke `<data>\screenshots\` + shortcut (Space, M, ←/→, Ctrl+V) — S
+- [x] **T1.15** `wardrobe_panel.py`: thumbnail, klik ganti baju, hapus item — M
+- [x] **T1.16** Slider scale / offsetY / width → simpan ke `userAdjust` — S
+- [x] **T1.17** Screenshot ke `<data>\screenshots\` + shortcut (Space, M, ←/→, Ctrl+V) — S
 - [x] **T1.18** Settings persisten (kamera, mirror) di `<data>\settings.json` — S
 - [x] **T1.19** Menu Settings → "Lokasi data": pilih folder baru, pindahkan isi, restart — M
 
@@ -50,10 +50,10 @@ Estimasi: S = ≤ 2 jam, M = ½–1 hari, L = 1–2 hari.
 ## M1.5 — Lengan & foto "worn" (Minggu 4)
 
 - [ ] **T1.5.1** `anchors.py` worn: pose pada foto produk + mask kelas `clothes` AND alpha BiRefNet — M
-- [ ] **T1.5.2** Auto-klasifikasi flat-lay vs worn — S
+- [x] **T1.5.2** Auto-klasifikasi flat-lay vs worn — S
 - [x] **T1.5.3** Potong region sleeve kiri/kanan dari mask — M
 - [x] **T1.5.4** Transform sleeve mengikuti bahu→siku + feather sambungan — L
-- [ ] **T1.5.5** `anchor_editor.py`: drag titik anchor, simpan — M
+- [x] **T1.5.5** `anchor_editor.py`: drag titik anchor, simpan — M
 - [x] **T1.5.6** Shading tipis dari luminance frame (opsional) — S
 - [ ] **T1.5.7** Uji 10 fixture (5 flat-lay, 5 worn) dari berbagai toko, catat hasil — M
 

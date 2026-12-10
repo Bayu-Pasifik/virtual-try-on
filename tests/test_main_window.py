@@ -83,3 +83,206 @@ def test_segment_thread_finds_person():
         seg.stop()
         src.stop()
         seg.join(2)
+
+
+def _window(app):
+    from app.ui.main_window import MainWindow
+    win = MainWindow(image=str(SAMPLE))
+    win.show()
+    return win
+
+
+def _wait(app, cond, seconds=10):
+    end = time.time() + seconds
+    while not cond() and time.time() < end:
+        app.processEvents()
+        time.sleep(0.01)
+    return cond()
+
+
+@pytest.mark.skipif(not SAMPLE.is_file(), reason="sample image not downloaded")
+def test_drop_paste_file_url_set_garment(tmp_path):
+    from PySide6.QtCore import QMimeData, QUrl
+    from PySide6.QtGui import QGuiApplication
+    from PySide6.QtWidgets import QApplication
+
+    paths.init()
+    app = QApplication.instance() or QApplication([])
+    flat = paths.app_root() / "tests" / "fixtures" / "flatlay" / "tshirt.png"
+    win = _window(app)
+    try:
+        # 1) drop of a local file
+        md = QMimeData()
+        md.setUrls([QUrl.fromLocalFile(str(flat))])
+        win.view.dropped.emit(md)
+        assert _wait(app, lambda: win.renderer.garment is not None), win.status.text()
+        assert win.last_prepared.backend == "existing-alpha"
+        assert "Siap" in win.status.text()
+
+        # 2) Ctrl+V with a path typed into the URL box
+        win.renderer.set_garment(None)
+        win.url_edit.setText(str(flat))
+        win.url_edit.returnPressed.emit()
+        assert _wait(app, lambda: win.renderer.garment is not None)
+
+        # 3) clipboard text that is not an image
+        QGuiApplication.clipboard().setText("hello")
+        win._on_mime(QGuiApplication.clipboard().mimeData())
+        assert "Tidak ada gambar" in win.status.text()
+
+        # 4) broken URL reports an error, app keeps running
+        win.url_edit.setText("https://127.0.0.1:9/none.png")
+        win.url_edit.returnPressed.emit()
+        assert _wait(app, lambda: "Gagal" in win.status.text())
+        assert not win.view.busy
+    finally:
+        win.close()
+
+
+@pytest.mark.skipif(not SAMPLE.is_file(), reason="sample image not downloaded")
+def test_wardrobe_add_switch_adjust_delete():
+    from PySide6.QtCore import QMimeData, QUrl
+    from PySide6.QtWidgets import QApplication
+
+    paths.init()
+    app = QApplication.instance() or QApplication([])
+    flat = paths.app_root() / "tests" / "fixtures" / "flatlay"
+    win = _window(app)
+    try:
+        for name in ("tshirt", "tank"):
+            md = QMimeData()
+            md.setUrls([QUrl.fromLocalFile(str(flat / f"{name}.png"))])
+            n = win.panel.list.count()
+            win.view.dropped.emit(md)
+            assert _wait(app, lambda: win.panel.list.count() == n + 1)
+        ids = win.panel.ids()
+        assert win.current_id == ids[-1]                  # newest is selected
+        win.panel.step(1)                                  # wraps to the first
+        assert win.current_id == ids[0]
+        g0 = win.renderer.garment.image.shape
+
+        win.panel.sliders["scale"].setValue(win.panel.sliders["scale"].maximum())
+        assert win.renderer.params.scale == pytest.approx(1.4)
+        assert win.wardrobe.get(ids[0]).userAdjust["scale"] == pytest.approx(1.4)
+        win.panel.step(1)
+        assert win.renderer.params.scale == pytest.approx(1.0)   # other item keeps its own
+        win.panel.step(-1)
+        assert win.renderer.params.scale == pytest.approx(1.4)
+        assert win.renderer.garment.image.shape == g0
+
+        win.delete_garment(ids[0])
+        assert win.panel.ids() == ids[1:]
+        assert win.current_id == ids[1]
+        for i in list(win.panel.ids()):
+            win.delete_garment(i)
+        assert win.renderer.garment is None and win.current_id == ""
+    finally:
+        win.close()
+
+
+@pytest.mark.skipif(not SAMPLE.is_file(), reason="sample image not downloaded")
+def test_screenshot_settings_persist():
+    import cv2
+    from PySide6.QtWidgets import QApplication
+
+    paths.init()
+    app = QApplication.instance() or QApplication([])
+    win = _window(app)
+    try:
+        win.skeleton_box.setChecked(True)
+        assert _wait(app, lambda: win.last_composed is not None and win._lms is not None)
+        out = win.screenshot()
+        assert out.is_file() and out.parent == paths.screenshots_dir()
+        shot = cv2.imread(str(out))
+        assert shot.shape == (720, 1280, 3)
+        # Skeleton colour (0,255,128) must not be in the saved image.
+        assert not ((shot[..., 0] < 20) & (shot[..., 1] > 240) & (abs(shot[..., 2].astype(int) - 128) < 15)).any()
+        win.mirror_box.setChecked(False)
+        win.pose_box.setCurrentText("lite")
+    finally:
+        win.close()
+    from app.core.settings import Settings
+    s = Settings(paths.settings_file())
+    assert s["mirror"] is False and s["pose"] == "lite" and s["skeleton"] is True
+    win2 = _window(app)
+    try:
+        assert not win2.mirror_box.isChecked() and win2.pose_box.currentText() == "lite"
+        win2.mirror_box.setChecked(True)
+        win2.pose_box.setCurrentText("full")
+        win2.skeleton_box.setChecked(False)
+    finally:
+        win2.close()
+
+
+@pytest.mark.skipif(not SAMPLE.is_file(), reason="sample image not downloaded")
+def test_relocate_data_from_window(tmp_path, monkeypatch):
+    from PySide6.QtWidgets import QApplication
+
+    from app.ui import main_window as mw
+
+    app = QApplication.instance() or QApplication([])
+    calls = {}
+    monkeypatch.setattr(mw.paths, "relocate_data", lambda new: calls.setdefault("new", new) or new)
+    win = _window(app)
+    win._restart = lambda: calls.setdefault("restart", True)
+    try:
+        assert win.relocate_data(str(tmp_path / "x"))
+        assert calls["new"] == tmp_path / "x" and calls["restart"]
+        assert not win.capture.is_alive() and not win.inference.is_alive()
+    finally:
+        win.close()
+
+
+def test_anchor_editor_returns_moved_points():
+    import cv2
+    from PySide6.QtCore import QPointF
+    from PySide6.QtWidgets import QApplication
+
+    from app.ui.anchor_editor import AnchorEditor
+
+    app = QApplication.instance() or QApplication([])
+    img = cv2.imread(str(paths.app_root() / "tests" / "fixtures" / "flatlay" / "tshirt.png"),
+                     cv2.IMREAD_UNCHANGED)
+    anchors = {"LS": [585, 130], "RS": [215, 130], "RH": [225, 860], "LH": [575, 860]}
+    dlg = AnchorEditor(img, anchors)
+    assert dlg.anchors() == {k: [float(x), float(y)] for k, (x, y) in anchors.items()}
+    dlg.handles["LS"].setPos(QPointF(600, 140))
+    dlg.handles["LH"].setPos(QPointF(5000, -20))          # dragged off the image: clamped
+    out = dlg.anchors()
+    assert out["LS"] == [600.0, 140.0]
+    assert out["LH"] == [800.0, 0.0]
+    assert dlg.quad.polygon().at(0) == QPointF(600, 140)
+    app.processEvents()
+
+
+@pytest.mark.skipif(not SAMPLE.is_file(), reason="sample image not downloaded")
+def test_edit_anchors_saves_to_wardrobe():
+    from PySide6.QtCore import QMimeData, QUrl
+    from PySide6.QtWidgets import QApplication
+
+    app = QApplication.instance() or QApplication([])
+    win = _window(app)
+    try:
+        md = QMimeData()
+        md.setUrls([QUrl.fromLocalFile(str(paths.app_root() / "tests" / "fixtures" / "flatlay" / "crop.png"))])
+        n = win.panel.list.count()
+        win.view.dropped.emit(md)
+        assert _wait(app, lambda: win.panel.list.count() == n + 1)
+
+        class FakeDialog:
+            def __init__(self, img, anchors, parent):
+                self.a = {k: [x + 1, y + 2] for k, (x, y) in anchors.items()}
+
+            def exec(self):
+                return True
+
+            def anchors(self):
+                return self.a
+
+        before = win.wardrobe.get(win.current_id).anchors
+        assert win.edit_anchors(FakeDialog)
+        after = win.wardrobe.get(win.current_id).anchors
+        assert after["LS"] == [before["LS"][0] + 1, before["LS"][1] + 2]
+        assert win.renderer.garment.anchors == after
+    finally:
+        win.close()
