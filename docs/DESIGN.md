@@ -282,5 +282,6 @@ Inference dan render berjalan paralel; render memakai hasil tracking terakhir se
 - **Performa:** overlay waktu per tahap (debug mode, tombol F3).
 
 ## 10. Keputusan Terbuka
-- Pose CPU cukup? → ukur di M0 (T0.6). Jika < 30 FPS dengan `full`, coba `lite`, lalu opsi ONNX GPU.
+- Pose CPU cukup? → **Ya** (T0.6): `full` 12.5 ms/frame (~80 FPS) di 720p; lihat [BENCHMARKS.md](BENCHMARKS.md).
+- Segmenter multiclass CPU ~75–120 ms → jalankan di thread sendiri (~8 Hz), bukan tiap 2 frame di InferenceThread (T1.5).
 - Composite OpenCV cukup? → ukur di M1. Jika > 10 ms, pindah ke QOpenGLWidget.

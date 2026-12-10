@@ -14,7 +14,7 @@ Estimasi: S = ≤ 2 jam, M = ½–1 hari, L = 1–2 hari.
 - [x] **T0.3** `scripts/download_models.py`: unduh `pose_landmarker_full.task`, `pose_landmarker_lite.task`, `selfie_multiclass_256x256.tflite` ke `<data>\models\mediapipe\` — S
 - [x] **T0.4** `capture.py`: CaptureThread 1280×720, slot frame terbaru, pilih kamera, handle kamera hilang — M
 - [x] **T0.5** `main_window.py` + `video_view.py`: tampilkan frame, mirror toggle, overlay FPS — M
-- [ ] **T0.6** `tracking.py`: InferenceThread PoseLandmarker VIDEO mode, gambar skeleton debug; **ukur FPS `full` vs `lite`** — M
+- [x] **T0.6** `tracking.py`: InferenceThread PoseLandmarker VIDEO mode, gambar skeleton debug; **ukur FPS `full` vs `lite`** — M
 
 **Done when:** app terbuka, webcam + skeleton tampil real-time; angka FPS pose CPU tercatat (keputusan model pose).
 
