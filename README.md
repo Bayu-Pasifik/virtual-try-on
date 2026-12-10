@@ -55,6 +55,15 @@ or move it from **Settings → Lokasi data…**. ML caches (`HF_HOME`, `TORCH_HO
 .venv\Scripts\python.exe -m scripts.fetch_real_fixtures && .venv\Scripts\python.exe -m scripts.eval_fixtures
 ```
 
+## Packaging (CPU build)
+
+```bat
+packaginguild.bat                                    rem PyInstaller onedir -> D:\programto-build\dist
+"%LOCALAPPDATA%\Programs\Inno Setup 6\ISCC.exe" packaging\installer.iss   rem -> D:\programto-build\installer
+```
+
+The packaged app has no PyTorch: garment cutout runs on the CPU (rembg) and HD snapshot is disabled.
+
 ## Model licences
 
 - MediaPipe pose / segmentation models: Apache 2.0.

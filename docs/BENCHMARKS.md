@@ -93,3 +93,11 @@ arm-skin occlusion erased sleeves over the user's own arm.
 without torch). Run with an empty data folder: the three MediaPipe models (31 MB) downloaded on first start, then
 `--image tests\fixtures\person_pose.jpg --smoke 8` gave render 30 FPS, pose 29.8 FPS / 17.7 ms, segmenter 11 FPS.
 In this build garment cutout uses rembg on the CPU and HD snapshot is disabled.
+
+## Installer (T3.2)
+
+`ISCC.exe packaging\installer.iss` (Inno Setup 6.7.3) → `D:\program\vto-build\installer\VirtualTryOn-Setup-0.1.0.exe`,
+170 MB (lzma2/max, 108 s). Per-user install, no admin; the folder page lets it go on drive D.
+Silent install to `D:\program\vto-install-test`: Start Menu entries "Virtual Try-On" and "Uninstall Virtual Try-On"
+created; the installed exe downloaded the models on first start and ran the smoke test at 30 FPS.
+Silent uninstall removed the program files and shortcuts and kept the `data\` folder (wardrobe, models).
