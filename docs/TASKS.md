@@ -35,7 +35,7 @@ Estimasi: S = ≤ 2 jam, M = ½–1 hari, L = 1–2 hari.
 - [x] **T1.10** `cutout.py`: BiRefNet fp16 CUDA (lazy load), fallback `rembg` — M
 - [x] **T1.11** `ingest.py`: drag & drop (image data / URL / file), paste Ctrl+V, dialog file, input URL — M
 - [x] **T1.12** `anchors.py` flat-lay: scanner alpha mask → LS/RS/LH/RH + test 5 fixture — M
-- [ ] **T1.13** Jalankan persiapan garment di worker (QThreadPool) + loading indicator — S
+- [x] **T1.13** Jalankan persiapan garment di worker (QThreadPool) + loading indicator — S
 
 ### Wardrobe & UI
 - [x] **T1.14** `wardrobe.py`: simpan/muat folder + `meta.json` — S

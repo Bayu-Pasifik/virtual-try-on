@@ -332,3 +332,44 @@ def test_hd_snapshot_flow_with_fake_model():
         assert win.hd_btn.isEnabled()
     finally:
         win.close()
+
+
+REAL_PHOTO = paths.app_root() / "data" / "real_fixtures" / "flat_blue_tee_floor.jpg"
+
+
+def _cuda() -> bool:
+    try:
+        import torch
+        return torch.cuda.is_available()
+    except Exception:
+        return False
+
+
+@pytest.mark.skipif(not REAL_PHOTO.is_file() or not _cuda(), reason="needs real fixtures + CUDA")
+def test_real_photo_prepared_in_worker_ui_stays_live():
+    """T1.13: BiRefNet runs on the worker pool; the render timer keeps ticking meanwhile."""
+    from PySide6.QtCore import QMimeData, QUrl
+    from PySide6.QtWidgets import QApplication
+
+    app = QApplication.instance() or QApplication([])
+    win = _window(app)
+    try:
+        md = QMimeData()
+        md.setUrls([QUrl.fromLocalFile(str(REAL_PHOTO))])
+        t0 = time.time()
+        win.view.dropped.emit(md)
+        assert win.view.busy                        # loading indicator on immediately
+        gaps, last = [], time.perf_counter()
+        while win.renderer.garment is None and time.time() - t0 < 120:
+            app.processEvents()
+            now = time.perf_counter()
+            gaps.append(now - last)
+            last = now
+            time.sleep(0.005)
+        assert win.renderer.garment is not None, win.status.text()
+        assert win.last_prepared.backend == "birefnet-cuda"
+        assert not win.view.busy
+        # UI thread never blocked for long while the model loaded and ran
+        assert max(gaps) < 0.5, f"UI blocked {max(gaps):.2f} s"
+    finally:
+        win.close()
