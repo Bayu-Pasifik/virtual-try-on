@@ -49,7 +49,7 @@ Estimasi: S = ≤ 2 jam, M = ½–1 hari, L = 1–2 hari.
 
 ## M1.5 — Lengan & foto "worn" (Minggu 4)
 
-- [ ] **T1.5.1** `anchors.py` worn: pose pada foto produk + mask kelas `clothes` AND alpha BiRefNet — M
+- [x] **T1.5.1** `anchors.py` worn: pose pada foto produk + mask kelas `clothes` AND alpha BiRefNet — M
 - [x] **T1.5.2** Auto-klasifikasi flat-lay vs worn — S
 - [x] **T1.5.3** Potong region sleeve kiri/kanan dari mask — M
 - [x] **T1.5.4** Transform sleeve mengikuti bahu→siku + feather sambungan — L
