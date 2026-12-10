@@ -24,7 +24,11 @@ Run it on its own thread at its own rate (~8 Hz) so it never blocks pose, and re
 ## Webcam
 
 Built-in webcam index 0: no MJPG; YUY2 only. 1280×720: MSMF ~17 FPS, DSHOW ~10 FPS. Capture uses MSMF first, DSHOW as fallback.
-During the test the frames were almost black (mean 1.6/255): lens cover closed or room dark, which also lowers FPS through auto-exposure.
+During the first test the frames were almost black (mean 1.6/255, lens cover closed): ~17 FPS through auto-exposure.
+With the cover open (mean 36/255): MSMF delivers 30 FPS at 1280×720.
+
+Live webcam, person in frame (2026-12-10): pose full 12.4 ms (150/150 found), lite 10.6 ms, segmenter 128 ms.
+App live: pose 27 FPS, segmenter 13 FPS, warp 4.1 ms.
 
 ## M1 — T1.8 Render cost (1280×720, 2026-12-10)
 

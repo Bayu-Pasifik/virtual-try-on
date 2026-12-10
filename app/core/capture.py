@@ -89,6 +89,7 @@ class CaptureThread(threading.Thread):
         self.backends = backends
         self.backend_name = ""
         self.reconnect_delay = reconnect_delay
+        self.disconnect_after = 2.0
         self.latest = LatestSlot()
         self.connected = False
         self.error: str | None = None
@@ -121,7 +122,7 @@ class CaptureThread(threading.Thread):
 
     def run(self) -> None:
         cap = None
-        failures = 0
+        last_ok = time.monotonic()
         while not self._stop_evt.is_set():
             if self._switch_to is not None:
                 self.camera_index, self._switch_to = self._switch_to, None
@@ -135,17 +136,20 @@ class CaptureThread(threading.Thread):
                     self.error = f"Kamera {self.camera_index} tidak ditemukan"
                     self._stop_evt.wait(self.reconnect_delay)
                     continue
-                self.connected, self.error, failures = True, None, 0
+                self.connected, self.error = True, None
+                last_ok = time.monotonic()
             ok, img = cap.read()
             if not ok or img is None:
-                failures += 1
-                if failures >= 10:  # camera unplugged or busy
+                # MSMF often fails the first reads while the device warms up; only give up
+                # after no frame for disconnect_after seconds (unplugged or taken by another app).
+                time.sleep(0.01)
+                if time.monotonic() - last_ok > self.disconnect_after:
                     cap.release()
                     cap = None
                     self.connected = False
                     self.error = f"Kamera {self.camera_index} terputus"
                 continue
-            failures = 0
+            last_ok = time.monotonic()
             self._index += 1
             self.latest.put(Frame(img, self._index, time.monotonic()))
         if cap is not None:
