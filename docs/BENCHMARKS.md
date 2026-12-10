@@ -86,3 +86,10 @@ main failure cases (the anchor editor can fix placement, not missing cloth).
 
 Fixed while running this: sleeve pivot sat at mid-torso for long sleeves (now capped near the armhole) and
 arm-skin occlusion erased sleeves over the user's own arm.
+
+## Packaged build (T3.1)
+
+`packaging\build.bat` → `D:\program\vto-build\dist\VirtualTryOn\` (PyInstaller 6.22 `--onedir`, 621 MB, CPU build
+without torch). Run with an empty data folder: the three MediaPipe models (31 MB) downloaded on first start, then
+`--image tests\fixtures\person_pose.jpg --smoke 8` gave render 30 FPS, pose 29.8 FPS / 17.7 ms, segmenter 11 FPS.
+In this build garment cutout uses rembg on the CPU and HD snapshot is disabled.

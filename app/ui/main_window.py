@@ -43,6 +43,12 @@ def load_garment_file(path: str) -> Garment:
     return Garment(img, meta["anchors"])
 
 
+def hd_available() -> bool:
+    """HD snapshot needs torch + diffusers; the packaged CPU build ships without them."""
+    import importlib.util
+    return all(importlib.util.find_spec(m) is not None for m in ("torch", "diffusers"))
+
+
 class MainWindow(QMainWindow):
     def __init__(self, camera_index: int | None = None, pose_variant: str | None = None,
                  image: str | None = None, garment: str | None = None):
@@ -132,8 +138,12 @@ class MainWindow(QMainWindow):
         self.hd.finished.connect(self._hd_done)
         self.hd.failed.connect(self._hd_failed)
         self.hd_btn.clicked.connect(self.hd_snapshot)
+        if not hd_available():
+            self.hd_btn.setEnabled(False)
+            self.hd_btn.setToolTip("HD snapshot butuh PyTorch CUDA + diffusers (setup.bat gpu)")
         self.last_raw = None
         self.last_hd = None
+        self.last_prepared = None
         QShortcut(QKeySequence(Qt.Key.Key_Space), self, activated=self.screenshot)
         self.last_composed = None
         self._lms = None
@@ -269,7 +279,7 @@ class MainWindow(QMainWindow):
         return True
 
     def _hd_done(self, res) -> None:
-        self.hd_btn.setEnabled(True)
+        self.hd_btn.setEnabled(hd_available())
         self.last_hd = res
         self.status.setText(f"HD selesai {res.seconds:.1f} s, VRAM {res.peak_vram_gb:.1f} GB: {res.path.name}")
         if not getattr(self, "_headless", False):
@@ -277,7 +287,7 @@ class MainWindow(QMainWindow):
             HDDialog(res.image, res.path, self).show()
 
     def _hd_failed(self, msg: str) -> None:
-        self.hd_btn.setEnabled(True)
+        self.hd_btn.setEnabled(hd_available())
         self.status.setText(f"HD gagal: {msg}")
 
     def delete_garment(self, item_id: str) -> None:

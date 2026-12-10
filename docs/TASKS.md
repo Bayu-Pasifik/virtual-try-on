@@ -70,7 +70,7 @@ Estimasi: S = ≤ 2 jam, M = ½–1 hari, L = 1–2 hari.
 
 ## M3 — Packaging (nanti)
 
-- [ ] **T3.1** PyInstaller `--onedir`, model diunduh saat first run — M
+- [x] **T3.1** PyInstaller `--onedir`, model diunduh saat first run — M
 - [ ] **T3.2** Installer (Inno Setup) + shortcut Start Menu — M
 - [ ] **T3.3** Uji di PC bersih (tanpa Python) — S
 

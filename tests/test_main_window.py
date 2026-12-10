@@ -354,13 +354,15 @@ def test_real_photo_prepared_in_worker_ui_stays_live():
     app = QApplication.instance() or QApplication([])
     win = _window(app)
     try:
+        win.renderer.set_garment(None)             # the window may start with the last wardrobe item
+        win.last_prepared = None
         md = QMimeData()
         md.setUrls([QUrl.fromLocalFile(str(REAL_PHOTO))])
         t0 = time.time()
         win.view.dropped.emit(md)
         assert win.view.busy                        # loading indicator on immediately
         gaps, last = [], time.perf_counter()
-        while win.renderer.garment is None and time.time() - t0 < 120:
+        while win.last_prepared is None and time.time() - t0 < 120:
             app.processEvents()
             now = time.perf_counter()
             gaps.append(now - last)
