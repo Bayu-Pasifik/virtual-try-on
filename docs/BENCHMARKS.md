@@ -49,3 +49,12 @@ saturating ops (`cv2.multiply`/`cv2.add`) and limiting the occlusion mix to the 
 
 **Decision:** stay on the CPU (OpenCV) compositor. Typical distance is well under the 8 ms budget; only the very-close
 worst case touches 10 ms. Move to `QOpenGLWidget` (backlog) only if real webcam use shows frame drops.
+
+## Garment cutout (T1.10) — RTX 5070, torch 2.11.0+cu128
+
+| Backend | Cold (model load) | Warm per image | Peak VRAM |
+|---------|-------------------|----------------|-----------|
+| BiRefNet fp16 CUDA, 1024 input | 6.3 s (first ever run adds ~900 MB download) | 152–156 ms | 1.58 GB |
+| rembg `isnet-general-use` CPU fallback | ~7 min first run (model download) | 0.66 s | — |
+
+Test photo: `flat_blue_tee_floor.jpg` (Wikimedia). Images that already have a useful alpha channel skip the model (`existing-alpha`).
