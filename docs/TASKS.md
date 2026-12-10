@@ -11,7 +11,7 @@ Estimasi: S = ≤ 2 jam, M = ½–1 hari, L = 1–2 hari.
 - [x] **T0.2a** Python 3.11.16 di-install via `uv` ke `D:\program\python\`; `env.bat` men-set `UV_PYTHON_INSTALL_DIR`, `UV_CACHE_DIR=D:\program\uv-cache`, `PIP_CACHE_DIR=D:\program\pip-cache`, `UV_PYTHON_INSTALL_BIN=0` — S
 - [x] **T0.2** venv `.venv` dalam folder project (Python dari `D:\program\python`), `requirements.txt` (PySide6, opencv-python, mediapipe, numpy, httpx, pytest), `run.bat` memanggil `env.bat` dulu — S
 - [x] **T0.2b** `paths.py`: resolve folder data (`VTO_DATA_DIR` → `config.json` → `<app>\data\`), set `HF_HOME` & `TORCH_HOME` sebelum import library ML, `data\` masuk `.gitignore` — S
-- [ ] **T0.3** `scripts/download_models.py`: unduh `pose_landmarker_full.task`, `pose_landmarker_lite.task`, `selfie_multiclass_256x256.tflite` ke `<data>\models\mediapipe\` — S
+- [x] **T0.3** `scripts/download_models.py`: unduh `pose_landmarker_full.task`, `pose_landmarker_lite.task`, `selfie_multiclass_256x256.tflite` ke `<data>\models\mediapipe\` — S
 - [ ] **T0.4** `capture.py`: CaptureThread 1280×720, slot frame terbaru, pilih kamera, handle kamera hilang — M
 - [ ] **T0.5** `main_window.py` + `video_view.py`: tampilkan frame, mirror toggle, overlay FPS — M
 - [ ] **T0.6** `tracking.py`: InferenceThread PoseLandmarker VIDEO mode, gambar skeleton debug; **ukur FPS `full` vs `lite`** — M
