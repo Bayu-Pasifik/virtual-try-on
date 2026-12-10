@@ -85,9 +85,11 @@ def init(root: Path | None = None) -> Path:
     for d in (mediapipe_dir(), models_dir() / "hf", models_dir() / "torch",
               wardrobe_dir(), screenshots_dir(), hd_dir(), logs_dir()):
         d.mkdir(parents=True, exist_ok=True)
-    os.environ["HF_HOME"] = str(models_dir() / "hf")
-    os.environ["TORCH_HOME"] = str(models_dir() / "torch")
-    os.environ["U2NET_HOME"] = str(models_dir() / "u2net")  # rembg fallback models
+    # VTO_ML_CACHE lets tests share the large ML downloads while using a temp data folder.
+    cache = Path(os.environ["VTO_ML_CACHE"]) if os.environ.get("VTO_ML_CACHE") else models_dir()
+    os.environ["HF_HOME"] = str(cache / "hf")
+    os.environ["TORCH_HOME"] = str(cache / "torch")
+    os.environ["U2NET_HOME"] = str(cache / "u2net")  # rembg fallback models
     return _data_dir
 
 

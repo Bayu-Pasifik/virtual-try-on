@@ -156,6 +156,11 @@ class GarmentRenderer:
                 mid_h = (smooth[L_HIP, :2] + smooth[R_HIP, :2]) / 2
                 torso_h = float(np.linalg.norm(mid_s - mid_h))
                 alpha = occlusion.occlusion_alpha(seg_mask, smooth, (w, h), torso_h, roi=warped_roi)
+                # A sleeve covers its own arm: arm skin must not punch holes in sleeves.
+                for lay in layers[:-1] if split is not None else []:
+                    lx0, ly0, lx1, ly1 = lay.roi
+                    sub = alpha[ly0 - y0:ly1 - y0, lx0 - x0:lx1 - x0]
+                    np.copyto(sub, 0, where=lay.rgba[..., 3] > 127)
                 occlusion.apply(frame[y0:y1, x0:x1], original, alpha)
                 self.stats.extra["occluded_px"] = int((alpha > 127).sum())
         self.stats.composite_ms = (time.perf_counter() - t0) * 1000

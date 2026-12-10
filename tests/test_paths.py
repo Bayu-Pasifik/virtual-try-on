@@ -37,6 +37,7 @@ def test_init_creates_tree_and_sets_cache_env(tmp_path, monkeypatch):
     monkeypatch.setenv("VTO_DATA_DIR", str(tmp_path / "d"))
     monkeypatch.delenv("HF_HOME", raising=False)
     monkeypatch.delenv("TORCH_HOME", raising=False)
+    monkeypatch.delenv("VTO_ML_CACHE", raising=False)
     d = paths.init()
     assert d == tmp_path / "d"
     assert (d / "models" / "mediapipe").is_dir()

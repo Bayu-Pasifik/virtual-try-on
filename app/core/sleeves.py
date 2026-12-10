@@ -44,6 +44,9 @@ def _sleeve_axis_end(mask: np.ndarray, pivot: np.ndarray) -> np.ndarray:
     return far.mean(0)
 
 
+MAX_PIVOT_DROP = 0.08  # armhole pivot depth below the seam top, fraction of shoulder-to-hem height
+
+
 def split_sleeves(bgra: np.ndarray, anchors: dict, min_area_frac: float = 0.01) -> SplitGarment:
     """Sleeves = opaque pixels outside the torso side lines (LS->LH, RS->RH) plus a margin.
 
@@ -57,6 +60,7 @@ def split_sleeves(bgra: np.ndarray, anchors: dict, min_area_frac: float = 0.01) 
     hem_y = min(anchors["LH"][1], anchors["RH"][1])
     rows = ys_col < hem_y
     margin = 0.03 * (anchors["LS"][0] - anchors["RS"][0])
+    torso_h = (anchors["LH"][1] + anchors["RH"][1] - anchors["LS"][1] - anchors["RS"][1]) / 2
 
     def side_line(top, bottom, outward):
         # x of the torso side at every row, pushed outward by the margin
@@ -79,11 +83,14 @@ def split_sleeves(bgra: np.ndarray, anchors: dict, min_area_frac: float = 0.01) 
         sleeve_mask = labels == best
         dist_out = (xs - edge) if side == "L" else (edge - xs)          # >0 outside the torso
         dist_out = np.broadcast_to(dist_out, alpha.shape)
-        # Armhole pivot: middle of the seam where the sleeve meets the torso edge.
+        # Armhole pivot: middle of the seam where the sleeve meets the torso edge. A sleeve
+        # hanging along the body (worn photo, arms down) touches the torso far below the
+        # armhole, so the pivot is capped at MAX_PIVOT_DROP of the torso height below the top.
         seam_rows = np.nonzero(sleeve_mask & (dist_out <= 3))[0]
         if len(seam_rows) == 0:
             continue
-        py = (seam_rows.min() + seam_rows.max()) / 2
+        top = float(seam_rows.min())
+        py = min((top + seam_rows.max()) / 2, top + MAX_PIVOT_DROP * torso_h)
         pivot = np.array([float(edge[int(py), 0]), py], np.float32)
         # The torso keeps a SEAM_FEATHER px stub; the sleeve fades in across that stub.
         ramp = np.clip(dist_out / SEAM_FEATHER, 0, 1)

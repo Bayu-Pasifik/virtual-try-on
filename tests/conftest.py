@@ -19,6 +19,7 @@ def _temp_data_dir(tmp_path_factory):
     src = REAL_DATA / "models" / "mediapipe"
     if src.is_dir():
         shutil.copytree(src, d / "models" / "mediapipe")
+    os.environ.setdefault("VTO_ML_CACHE", str(REAL_DATA / "models"))  # no 1 GB re-downloads
     old = os.environ.get("VTO_DATA_DIR")
     os.environ["VTO_DATA_DIR"] = str(d)
     paths.init()
