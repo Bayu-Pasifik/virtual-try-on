@@ -29,8 +29,7 @@ def ensure_models_with_dialog() -> bool:
     try:
         models.ensure(progress=progress)
     except Exception as e:
-        QMessageBox.critical(None, "Virtual Try-On", f"Gagal mengunduh model:
-{e}")
+        QMessageBox.critical(None, "Virtual Try-On", f"Gagal mengunduh model: {e}")
         return False
     finally:
         dlg.close()
